@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kubernetes Pod Autoscaling Workbench</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Interactive Kubernetes explainer</p>
+          <h1>Watch pods scale with API load</h1>
+          <p class="hero-text">
+            This workbench shows how a Horizontal Pod Autoscaler reacts to API
+            traffic. Push load up to trigger new pods, then drop load and watch
+            scale-down wait for the stabilization window.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <article class="stat-card">
+            <span>Incoming load</span>
+            <strong id="incomingLoad">120 req/s</strong>
+          </article>
+          <article class="stat-card">
+            <span>Replica count</span>
+            <strong id="replicaCount">2 pods</strong>
+          </article>
+          <article class="stat-card">
+            <span>Average CPU</span>
+            <strong id="avgCpu">52%</strong>
+          </article>
+          <article class="stat-card">
+            <span>HPA target</span>
+            <strong>65%</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel-grid">
+        <article class="panel controls-panel">
+          <div class="panel-heading">
+            <h2>Traffic controls</h2>
+            <p>Change API demand and observe the autoscaler response.</p>
+          </div>
+
+          <label class="slider-group" for="loadSlider">
+            <span>Manual request rate</span>
+            <input id="loadSlider" type="range" min="20" max="520" value="120" />
+            <strong id="loadSliderValue">120 req/s</strong>
+          </label>
+
+          <div class="button-row">
+            <button class="preset" data-pattern="steady">Steady</button>
+            <button class="preset" data-pattern="burst">Burst</button>
+            <button class="preset" data-pattern="spiky">Spiky</button>
+            <button class="preset" data-pattern="cooldown">Cooldown</button>
+          </div>
+
+          <div class="button-row">
+            <button id="toggleSimulation">Pause</button>
+            <button id="resetSimulation" class="secondary">Reset</button>
+          </div>
+
+          <div class="legend">
+            <span><i class="dot load-dot"></i> API traffic</span>
+            <span><i class="dot cpu-dot"></i> CPU pressure</span>
+            <span><i class="dot replica-dot"></i> Replicas</span>
+          </div>
+        </article>
+
+        <article class="panel explanation-panel">
+          <div class="panel-heading">
+            <h2>What the autoscaler is doing</h2>
+            <p id="explanationText">
+              Traffic is balanced across 2 pods. CPU is below the target, so the
+              deployment stays stable.
+            </p>
+          </div>
+
+          <div class="signal-grid">
+            <div class="signal-card">
+              <span>Requests per pod</span>
+              <strong id="requestsPerPod">60 req/s</strong>
+            </div>
+            <div class="signal-card">
+              <span>Scale decision</span>
+              <strong id="scaleDecision">Hold</strong>
+            </div>
+            <div class="signal-card">
+              <span>Desired replicas</span>
+              <strong id="desiredReplicas">2</strong>
+            </div>
+            <div class="signal-card">
+              <span>Scale-down timer</span>
+              <strong id="cooldownTimer">Ready</strong>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Replica view</h2>
+          <p>Each pod handles a share of traffic. Higher traffic means higher CPU utilization.</p>
+        </div>
+        <div id="podsContainer" class="pods-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Scaling timeline</h2>
+          <p>The chart tracks API load, CPU, and replica count over time.</p>
+        </div>
+        <canvas id="timelineChart" width="1200" height="360"></canvas>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Kubernetes terminal</h2>
+          <p>Live `kubectl`-style watch output for HPA decisions, deployments, and pods.</p>
+        </div>
+        <div class="terminal-shell">
+          <div class="terminal-header">
+            <span class="terminal-lights">
+              <i></i>
+              <i></i>
+              <i></i>
+            </span>
+            <strong>kubectl watch</strong>
+          </div>
+          <div id="terminalLog" class="terminal-log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel formula-panel">
+        <div class="panel-heading">
+          <h2>How scale up and scale down work</h2>
+        </div>
+        <div class="formula-grid">
+          <article>
+            <h3>Scale up</h3>
+            <p>
+              When average CPU rises above the target, the HPA asks for more
+              replicas. New pods reduce the requests handled by each existing
+              pod.
+            </p>
+          </article>
+          <article>
+            <h3>Scale down</h3>
+            <p>
+              When traffic drops, CPU falls. The HPA waits through a
+              stabilization window before removing pods so short dips do not
+              cause flapping.
+            </p>
+          </article>
+          <article class="formula-box">
+            <span>HPA formula</span>
+            <strong>desired = ceil(current * observedCPU / targetCPU)</strong>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+  </html>
